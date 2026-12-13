@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="บัตรคำ">
+
+  <title>บัตรคำ — ฝึกจำทีละใบ</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+  <script src="./pwa.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">▱</div>
+        <div>
+          <h1>บัตรคำ</h1>
+          <p class="subtitle">เปลี่ยนคำใหม่ ให้เป็นความจำที่คุ้นเคย</p>
+        </div>
+      </div>
+      <span class="local-note">● บันทึกในอุปกรณ์ของคุณ</span>
+    </header>
+
+    <section class="install-banner" aria-label="ติดตั้งเว็บแอป">
+      <div>
+        <strong>พกบัตรคำไว้บนหน้าจอโทรศัพท์</strong>
+        <p id="installHelp">
+          Android: เมนูเบราว์เซอร์ → ติดตั้งแอปหรือเพิ่มหน้าจอหลัก
+          · iPhone: Safari → แชร์ → เพิ่มไปยังหน้าจอโฮม
+        </p>
+        <p id="offlineStatus" role="status">กำลังตรวจสอบโหมดออฟไลน์…</p>
+      </div>
+      <button id="installBtn" class="btn primary" type="button" hidden>
+        ติดตั้งแอป
+      </button>
+    </section>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="จัดการชุดบัตรคำ">
+        <section class="panel editor">
+          <h2>สร้างชุดบัตรคำ</h2>
+          <p class="subtitle">เพิ่มคำศัพท์และความหมายพร้อมกัน</p>
+
+          <form id="deckForm" novalidate>
+            <label for="deckName">ชื่อชุดบัตรคำ</label>
+            <input id="deckName" maxlength="100"
+              placeholder="เช่น ภาษาอังกฤษ บทที่ 1"
+              autocomplete="off" required>
+
+            <label for="bulkInput">คำศัพท์และความหมาย</label>
+            <textarea id="bulkInput" spellcheck="false"
+              placeholder="apple - แอปเปิล&#10;book : หนังสือ&#10;hello, สวัสดี"
+              aria-describedby="inputHint wordCount" required></textarea>
+
+            <div class="input-meta">
+              <p id="inputHint" class="hint">
+                1 คู่ต่อบรรทัด คั่นด้วย - : , หรือ Tab<br>
+                ข้ามบรรทัดว่าง · สูงสุด 500 คำต่อชุด
+              </p>
+              <span id="wordCount" class="word-count" aria-live="polite">
+                0 / 500 คำ
+              </span>
+            </div>
+
+            <div id="formAlert" class="alert" role="alert" hidden></div>
+            <button id="saveBtn" class="btn primary full" type="submit">
+              ＋ สร้างและบันทึกชุด
+            </button>
+          </form>
+        </section>
+
+        <section class="panel library" aria-labelledby="libraryTitle">
+          <div class="section-heading">
+            <h2 id="libraryTitle">ชุดบัตรคำของฉัน</h2>
+            <span id="deckCount" class="badge">0 ชุด</span>
+          </div>
+          <div id="deckList" class="deck-list"></div>
+          <p id="libraryEmpty" class="library-empty">
+            ยังไม่มีชุดบัตรคำ<br>เริ่มสร้างชุดแรกได้เลย
+          </p>
+          <p class="hint storage-hint">
+            ข้อมูลอยู่ในเบราว์เซอร์นี้ ไม่ซิงก์ข้ามอุปกรณ์
+            การล้างข้อมูลเว็บไซต์อาจลบชุดที่บันทึกไว้
+          </p>
+        </section>
+      </aside>
+
+      <section class="panel stage" aria-labelledby="activeDeckName">
+        <div class="stage-header">
+          <div class="stage-title">
+            <p class="eyebrow">พื้นที่ฝึกจำ</p>
+            <h2 id="activeDeckName">พร้อมเรียนรู้คำใหม่ไหม?</h2>
+          </div>
+          <span id="cardCounter" class="badge" hidden>ใบที่ 0 / 0</span>
+        </div>
+
+        <div id="progressTrack" class="progress-track"
+          role="progressbar" aria-label="ตำแหน่งบัตรคำ"
+          aria-valuemin="0" aria-valuemax="100"
+          aria-valuenow="0" hidden>
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+
+        <div id="emptyStage" class="empty-stage">
+          <div class="empty-art" aria-hidden="true">ก</div>
+          <h3>เริ่มต้นด้วยชุดบัตรคำของคุณ</h3>
+          <p>สร้างชุดใหม่ หรือเลือกชุดที่บันทึกไว้ แล้วฝึกจำทีละใบ</p>
+          <button id="startBtn" class="btn primary" type="button">
+            สร้างชุดใหม่
+          </button>
+        </div>
+
+        <div id="practice" class="practice" hidden>
+          <div class="card-area">
+            <div id="cardMotion" class="card-motion">
+              <div id="flashcard" class="card-shell"
+                role="button" tabindex="0"
+                aria-label="พลิกบัตรคำ"
+                aria-pressed="false"
+                aria-describedby="cardInstruction">
+                <div class="card-inner">
+                  <div id="frontFace" class="card-face card-front"
+                    aria-hidden="false">
+                    <span class="face-label">คำศัพท์ / คำถาม</span>
+                    <div id="frontText" class="card-text"></div>
+                    <span class="face-hint">แตะเพื่อดูความหมาย</span>
+                  </div>
+                  <div id="backFace" class="card-face card-back"
+                    aria-hidden="true">
+                    <span class="face-label">ความหมาย / คำตอบ</span>
+                    <div id="backText" class="card-text"></div>
+                    <span class="face-hint">แตะเพื่อกลับด้านหน้า</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p id="cardInstruction" class="sr-only">
+            คลิกบัตร หรือกด Space หรือ Enter เพื่อพลิก
+            ใช้ลูกศรซ้ายและขวาเพื่อเปลี่ยนใบ
+          </p>
+
+          <div class="controls">
+            <button id="prevBtn" class="btn" type="button">
+              ← ก่อนหน้า
+            </button>
+            <button id="flipBtn" class="btn primary" type="button">
+              ↻ พลิกหน้า / หลัง
+            </button>
+            <button id="nextBtn" class="btn" type="button">
+              ถัดไป →
+            </button>
+          </div>
+          <button id="shuffleBtn" class="btn shuffle" type="button">
+            ⤨ สุ่มลำดับ
+          </button>
+          <p class="shortcuts">
+            <kbd>Space</kbd> / <kbd>Enter</kbd> พลิกบัตร
+            · <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนใบ
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="liveStatus" class="sr-only" role="status"
+    aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
